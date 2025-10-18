@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Guide to the Médoc</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@300;400;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Earth -->
+    <!-- Application Structure Plan: A single-page application with a sticky top navigation bar for thematic sections (Appellations, Terroir, Vintages, etc.). This non-linear, topic-driven structure is chosen over a report-style scroll for better usability, allowing advanced users to quickly access specific data points. The core interaction is a dynamic "Appellation Explorer" where clicking an appellation updates multiple content and chart modules simultaneously, facilitating direct comparison. -->
+    <!-- Visualization & Content Choices: Report Info: Appellation comparison -> Goal: Compare -> Viz: Interactive bar chart (Chart.js) and dynamic text panels -> Interaction: Click buttons to filter/update all views. Justification: Integrates quantitative and qualitative data seamlessly. Report Info: Vintage quality -> Goal: Organize/Filter -> Viz: Filterable card grid -> Interaction: Buttons for vintage types (hot, wet). Justification: Simplifies finding patterns in 20 years of data. Report Info: Soil composition -> Goal: Compare -> Viz: Stacked bar chart (Chart.js). Justification: Best for part-to-whole comparison across categories. CONFIRMED NO SVG/Mermaid. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Lato', sans-serif;
+            background-color: #F8F5F2;
+            color: #3D352A;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Merriweather', serif;
+            color: #5C3A21;
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+        }
+        .nav-link.active {
+            color: #A24D4D;
+            border-bottom-color: #A24D4D;
+        }
+        .appellation-btn {
+            transition: all 0.3s;
+        }
+        .appellation-btn.active {
+            background-color: #A24D4D;
+            color: #FFFFFF;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .vintage-btn.active {
+            background-color: #5C3A21;
+            color: #FFFFFF;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-stone-50">
+    <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <h1 class="text-xl md:text-2xl font-bold text-stone-700">The Médoc: An Interactive Analysis</h1>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#introduction" class="nav-link text-gray-600 hover:text-red-800 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">Introduction</a>
+                        <a href="#appellations" class="nav-link text-gray-600 hover:text-red-800 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">Appellations</a>
+                        <a href="#terroir" class="nav-link text-gray-600 hover:text-red-800 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">Terroir</a>
+                        <a href="#grapes" class="nav-link text-gray-600 hover:text-red-800 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">Grapes</a>
+                        <a href="#vintages" class="nav-link text-gray-600 hover:text-red-800 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">Vintages</a>
+                        <a href="#gastronomy" class="nav-link text-gray-600 hover:text-red-800 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">Gastronomy</a>
+                    </div>
+                </div>
+                <div class="md:hidden">
+                    <select id="mobile-nav" class="bg-white border border-gray-300 rounded-md py-1 px-2 text-sm">
+                        <option value="#introduction">Introduction</option>
+                        <option value="#appellations">Appellations</option>
+                        <option value="#terroir">Terroir</option>
+                        <option value="#grapes">Grapes</option>
+                        <option value="#vintages">Vintages</option>
+                        <option value="#gastronomy">Gastronomy</option>
+                    </select>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <section id="introduction" class="content-section active">
+            <div class="bg-white p-8 rounded-lg shadow-lg">
+                <h2 class="text-3xl font-bold mb-4">An Interactive Guide to the Médoc Peninsula</h2>
+                <p class="text-lg text-gray-700 mb-6">Welcome to a data-driven exploration of Bordeaux's legendary Left Bank. The Médoc is not a monolithic entity; it is a mosaic of distinct appellations, each defined by subtle shifts in geology, microclimate, and centuries of winemaking tradition. This interactive tool is designed for the advanced student of wine, translating complex data into an intuitive experience. Navigate through the sections to compare appellations, analyze soil composition, understand vintage variations, and explore the grapes that form the backbone of these world-class wines.</p>
+                <div class="grid md:grid-cols-2 gap-8 text-gray-600">
+                    <div>
+                        <h3 class="text-2xl font-semibold mb-3 text-stone-700">What is the Left Bank?</h3>
+                        <p>The term "Left Bank" refers to the wine regions west of the Gironde Estuary and Garonne River. Its fame is built on Cabernet Sauvignon-dominant blends, structured and age-worthy, thanks to the deep, well-draining gravel soils ideal for ripening this late-season grape. The pinnacle of this style is found in the communal appellations of the Médoc.</p>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-semibold mb-3 text-stone-700">The 1855 Classification</h3>
+                        <p>A defining feature of the Médoc is the 1855 Classification, a quality hierarchy created for the Exposition Universelle de Paris. It ranked the top châteaux into five 'crus' or growths, based on their market price at the time. This producer-focused hierarchy, rather than a terroir-based one like Burgundy's, remains a powerful, if sometimes debated, influence on the region's prestige today.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="appellations" class="content-section">
+             <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold">The Appellation Explorer</h2>
+                <p class="text-lg text-gray-600 mt-2">Select an appellation to dynamically update the information and charts below.</p>
+            </div>
+            <div id="appellation-selector" class="flex flex-wrap justify-center gap-2 md:gap-4 mb-8"></div>
+            <div class="grid lg:grid-cols-5 gap-8">
+                <div class="lg:col-span-2 bg-white p-6 rounded-lg shadow-lg">
+                    <h3 id="appellation-title" class="text-2xl font-bold mb-3">Select an Appellation</h3>
+                    <p id="appellation-description" class="text-gray-700 mb-4"></p>
+                    <h4 class="font-bold text-stone-600">Key Characteristics:</h4>
+                    <p id="appellation-style" class="text-gray-700 mb-4"></p>
+                    <h4 class="font-bold text-stone-600">Benchmark Producers:</h4>
+                    <p id="appellation-producers" class="text-gray-700"></p>
+                </div>
+                <div class="lg:col-span-3 bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-2xl font-bold mb-4 text-center">Appellation Planting Area (Hectares)</h3>
+                    <div class="chart-container">
+                        <canvas id="appellationAreaChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="terroir" class="content-section">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold">Geology, Soil & Climate</h2>
+                <p class="text-lg text-gray-600 mt-2">The foundation of Médoc's wine style lies in its unique terroir.</p>
+            </div>
+             <div class="bg-white p-6 rounded-lg shadow-lg">
+                <h3 class="text-2xl font-bold mb-4 text-center">Comparative Soil Composition</h3>
+                 <p class="text-center text-gray-600 mb-6">The proportion of gravel, clay, and sand is a key differentiator between the appellations. Gravel provides the excellent drainage essential for Cabernet Sauvignon, while clay retains water and is better suited to Merlot.</p>
+                <div class="chart-container" style="height: 450px; max-height: 500px;">
+                    <canvas id="soilChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="grapes" class="content-section">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold">Grapes & Viticulture</h2>
+                <p class="text-lg text-gray-600 mt-2">The art of the Bordeaux blend and practices in the vineyard.</p>
+            </div>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-xl font-bold text-center mb-2">Cabernet Sauvignon</h3>
+                    <p class="text-sm text-center text-gray-500 mb-4">The King of Médoc</p>
+                    <p class="text-gray-700 text-sm">Provides structure, tannin, and longevity. Notes of blackcurrant, cedar, and graphite. Thrives on deep, warm gravel soils.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-xl font-bold text-center mb-2">Merlot</h3>
+                    <p class="text-sm text-center text-gray-500 mb-4">The Complement</p>
+                    <p class="text-gray-700 text-sm">Adds flesh, richness, and approachability. Notes of plum, black cherry, and fruitcake. Prefers cooler, clay-rich soils.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-xl font-bold text-center mb-2">Cabernet Franc</h3>
+                    <p class="text-sm text-center text-gray-500 mb-4">The Aromatic</p>
+                    <p class="text-gray-700 text-sm">Brings aromatic complexity and freshness. Notes of raspberry, violet, and pencil shavings. Used in smaller quantities.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <h3 class="text-xl font-bold text-center mb-2">Petit Verdot</h3>
+                    <p class="text-sm text-center text-gray-500 mb-4">The Spice</p>
+                    <p class="text-gray-700 text-sm">A minor component that adds deep color, tannin, and spicy notes. Difficult to ripen fully and used judiciously.</p>
+                </div>
+            </div>
+             <div class="mt-8 bg-white p-6 rounded-lg shadow-lg">
+                <h3 class="text-2xl font-bold mb-4 text-center">Typical Appellation Blend</h3>
+                 <p class="text-center text-gray-600 mb-6">While blends vary by château and vintage, this chart shows a typical composition for a high-quality wine from a top communal appellation like Pauillac or Saint-Julien.</p>
+                <div class="chart-container" style="height:350px; max-height: 400px; max-width: 400px;">
+                    <canvas id="grapeBlendChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="vintages" class="content-section">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold">The Vintage Analyzer</h2>
+                <p class="text-lg text-gray-600 mt-2">Filter 20 years of Médoc vintages by their dominant weather character.</p>
+            </div>
+            <div id="vintage-filter" class="flex flex-wrap justify-center gap-2 md:gap-4 mb-8">
+                <button class="vintage-btn px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 active" data-filter="all">All Vintages</button>
+                <button class="vintage-btn px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50" data-filter="hot">Hot & Dry</button>
+                <button class="vintage-btn px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50" data-filter="classic">Classic & Balanced</button>
+                <button class="vintage-btn px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50" data-filter="wet">Cool & Wet</button>
+            </div>
+            <div id="vintage-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+        </section>
+        
+        <section id="gastronomy" class="content-section">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold">Gastronomy of Bordeaux</h2>
+                <p class="text-lg text-gray-600 mt-2">Classic pairings that elevate both food and wine.</p>
+            </div>
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2">Agneau de Pauillac</h3>
+                        <p class="text-gray-600 mb-4">Roasted Pauillac lamb, seasoned simply with rosemary and garlic, is the quintessential pairing for a mature Pauillac. The lamb's delicate flavor complements the wine's cassis and cedar notes without being overpowering.</p>
+                        <p class="font-bold text-sm text-red-800">Pair with: Pauillac, Saint-Julien</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2">Entrecôte à la Bordelaise</h3>
+                        <p class="text-gray-600 mb-4">A thick-cut rib steak grilled over vine cuttings and served with a rich sauce made from red wine, shallots, and bone marrow. The wine's firm tannins cut through the fat of the steak beautifully.</p>
+                        <p class="font-bold text-sm text-red-800">Pair with: Saint-Estèphe, Haut-Médoc</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2">Cèpes de Bordeaux</h3>
+                        <p class="text-gray-600 mb-4">Local porcini mushrooms sautéed with garlic and parsley. Their earthy, savory flavor profile resonates with the tertiary aromas of forest floor and truffle found in older, well-cellared Médoc wines.</p>
+                        <p class="font-bold text-sm text-red-800">Pair with: Margaux, Moulis-en-Médoc</p>
+                    </div>
+                </div>
+                 <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2">Confit de Canard</h3>
+                        <p class="text-gray-600 mb-4">Duck legs slow-cooked in their own fat until meltingly tender. A rustic, flavorful dish whose richness is balanced by the structure and acidity of a younger, more robust Médoc wine.</p>
+                        <p class="font-bold text-sm text-red-800">Pair with: Médoc, Listrac-Médoc</p>
+                    </div>
+                </div>
+                 <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2">Hard Cheeses</h3>
+                        <p class="text-gray-600 mb-4">Aged, hard cheeses like Comté, Ossau-Iraty, or English cheddar provide a fantastic textural and savory contrast to the fruit and structure of Left Bank wines, creating a classic end-of-meal pairing.</p>
+                        <p class="font-bold text-sm text-red-800">Pair with: Any mature Médoc wine</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const appellationData = {
+            'Saint-Estèphe': {
+                description: "The northernmost of the four famous Médoc communes, known for its high percentage of clay soil amongst the gravel.",
+                style: "Wines are typically powerful, full-bodied, and tannic in their youth, with an earthy, robust character. They often possess excellent aging potential, developing complex savory notes over time.",
+                producers: "Château Montrose, Château Cos d'Estournel, Château Calon-Ségur.",
+                area: 1250,
+                soil: { gravel: 40, clay: 50, sand: 10 }
+            },
+            'Pauillac': {
+                description: "Often considered the epitome of the Médoc, Pauillac is home to three of the five First Growths. It boasts deep gravel beds, ideal for Cabernet Sauvignon.",
+                style: "The benchmark for structured, powerful, and aromatic Cabernet Sauvignon. Wines are characterized by notes of cassis, cedarwood, and graphite, with firm tannins and immense longevity.",
+                producers: "Château Lafite Rothschild, Château Latour, Château Mouton Rothschild, Château Pichon Lalande.",
+                area: 1200,
+                soil: { gravel: 70, clay: 20, sand: 10 }
+            },
+            'Saint-Julien': {
+                description: "Situated between Pauillac and Margaux, Saint-Julien combines the power of the former with the elegance of the latter. It has the highest proportion of classified growths of any commune.",
+                style: "Considered the most 'classic' and consistent Médoc style. Wines are balanced and elegant, with fine-grained tannins, blackcurrant fruit, and cedar notes. They are less austere than Pauillac in youth but age just as gracefully.",
+                producers: "Château Léoville Las Cases, Château Ducru-Beaucaillou, Château Léoville Barton.",
+                area: 910,
+                soil: { gravel: 65, clay: 25, sand: 10 }
+            },
+            'Margaux': {
+                description: "The largest and most southerly of the major communes. Its terroir is the most diverse, with thinner gravel soils over limestone and clay.",
+                style: "Known for producing the most perfumed and elegant wines of the Médoc. They are characterized by floral (violet) and red fruit aromas, with a silky texture and refined tannins. Can be approachable younger than their northern counterparts.",
+                producers: "Château Margaux, Château Palmer, Château Rauzan-Ségla.",
+                area: 1530,
+                soil: { gravel: 55, clay: 20, sand: 25 }
+            },
+            'Listrac-Médoc': {
+                description: "An inland appellation on the Haut-Médoc plateau, with more clay and limestone in its soils compared to the riverside communes.",
+                style: "Wines are sturdy and often tannic, with a character that can be more rustic than the famous communes. Merlot plays a more significant role here, softening the blend.",
+                producers: "Château Clarke, Château Fourcas Hosten.",
+                area: 635,
+                soil: { gravel: 25, clay: 45, sand: 30 }
+            },
+            'Moulis-en-Médoc': {
+                description: "Neighboring Listrac, Moulis is the smallest of the Haut-Médoc's communal appellations. It benefits from well-draining gravel outcrops similar to the more famous communes.",
+                style: "Often considered a great source of value, producing wines that are a middle-ground between the elegance of Margaux and the structure of Saint-Julien. Well-balanced with good aging potential.",
+                producers: "Château Chasse-Spleen, Château Poujeaux.",
+                area: 600,
+                soil: { gravel: 45, clay: 35, sand: 20 }
+            },
+            'Haut-Médoc': {
+                description: "This large appellation covers a long strip of land south of Saint-Estèphe and includes the famous communes, but also applies to wines from vineyards outside those specific villages.",
+                style: "A diverse range of styles, but generally classic Left Bank wines that offer excellent value. Many classified growths are located within this AOP but outside the 'big four' communes.",
+                producers: "Château La Lagune, Château Cantemerle, Château Belgrave.",
+                area: 4700,
+                soil: { gravel: 50, clay: 30, sand: 20 }
+            },
+            'Médoc': {
+                description: "This appellation covers the northernmost tip of the peninsula. The soils here are heavier, with more clay and sand, and less of the deep gravel found further south.",
+                style: "Wines are generally earlier-maturing and more rustic, with a higher percentage of Merlot in the blend. They offer classic Bordeaux character at an accessible price point.",
+                producers: "Château Potensac, Château La Tour de By.",
+                area: 5700,
+                soil: { gravel: 20, clay: 50, sand: 30 }
+            }
+        };
+
+        const vintageData = [
+            { year: 2023, rating: 'Good', type: 'classic', desc: 'A challenging year with mildew pressure, but good late-season weather saved the vintage. Structured wines, quality varies.' },
+            { year: 2022, rating: 'Excellent', type: 'hot', desc: 'A hot, dry year producing powerful, concentrated, yet surprisingly fresh wines with great aging potential.' },
+            { year: 2021, rating: 'Fair', type: 'wet', desc: 'A difficult, cool, and damp vintage marked by frost and mildew. Lighter-bodied, classic, high-acid wines.' },
+            { year: 2020, rating: 'Excellent', type: 'hot', desc: 'Third in a trilogy of great, warm vintages. Ripe, balanced wines with freshness and structure.' },
+            { year: 2019, rating: 'Excellent', type: 'hot', desc: 'A warm year that produced opulent, charming, and expressive wines with great balance.' },
+            { year: 2018, rating: 'Excellent', type: 'hot', desc: 'A vintage of two halves: wet spring, then very hot and dry. Powerful, concentrated, and tannic wines.' },
+            { year: 2017, rating: 'Good', type: 'classic', desc: 'A vintage marred by severe spring frosts. Quality is variable, but the best are charming and forward.' },
+            { year: 2016, rating: 'Excellent', type: 'classic', desc: 'A truly great, classic vintage. Perfectly balanced with deep fruit, fine tannins, and remarkable freshness. Built for the long haul.' },
+            { year: 2015, rating: 'Excellent', type: 'hot', desc: 'A warm and ripe vintage producing generous, opulent, and attractive wines that are drinking well relatively early.' },
+            { year: 2014, rating: 'Good', type: 'classic', desc: 'A "miracle" vintage saved by a long, sunny autumn. Classic, structured wines with freshness and precision.' },
+            { year: 2013, rating: 'Poor', type: 'wet', desc: 'A very difficult, cool, and wet year. Wines are light, diluted, and for early drinking.' },
+            { year: 2012, rating: 'Fair', type: 'classic', desc: 'A challenging vintage with an uneven growing season. Lighter style, best for medium-term drinking.' },
+            { year: 2011, rating: 'Good', type: 'classic', desc: 'A difficult year with a hot spring and cool summer. Structured, classic, but sometimes austere wines.' },
+            { year: 2010, rating: 'Excellent', type: 'classic', desc: 'A powerhouse vintage. Densely structured, tannic, and concentrated with incredible aging potential. More classic than 2009.' },
+            { year: 2009, rating: 'Excellent', type: 'hot', desc: 'A famous hot vintage that produced opulent, ripe, and hedonistic wines. Very charming and approachable.' },
+            { year: 2008, rating: 'Good', type: 'classic', desc: 'A late-ripening vintage saved by a good autumn. Classic, structured wines that have developed well.' },
+            { year: 2007, rating: 'Poor', type: 'wet', desc: 'A difficult and damp year producing light and diluted wines for early consumption.' },
+            { year: 2006, rating: 'Good', type: 'classic', desc: 'A mixed vintage with a hot summer but wet autumn. Classic, tannic wines that needed time.' },
+            { year: 2005, rating: 'Excellent', type: 'classic', desc: 'A legendary, perfectly balanced vintage across the board. Great concentration, structure, and freshness.' },
+            { year: 2004, rating: 'Good', type: 'classic', desc: 'A large, classic vintage that was overshadowed by 2005. Well-balanced wines that have aged gracefully.' },
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            let areaChart, soilChart, blendChart;
+
+            const setupNavigation = () => {
+                const navLinks = document.querySelectorAll('.nav-link');
+                const sections = document.querySelectorAll('.content-section');
+                const mobileNav = document.getElementById('mobile-nav');
+
+                function setActiveLink(hash) {
+                    navLinks.forEach(link => {
+                        if (link.getAttribute('href') === hash) {
+                            link.classList.add('active');
+                        } else {
+                            link.classList.remove('active');
+                        }
+                    });
+
+                    sections.forEach(section => {
+                        if ('#' + section.id === hash) {
+                            section.classList.add('active');
+                        } else {
+                            section.classList.remove('active');
+                        }
+                    });
+                     if (mobileNav.value !== hash) {
+                        mobileNav.value = hash;
+                    }
+                }
+
+                navLinks.forEach(link => {
+                    link.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const targetId = e.currentTarget.getAttribute('href');
+                        setActiveLink(targetId);
+                        window.location.hash = targetId;
+                    });
+                });
+
+                mobileNav.addEventListener('change', (e) => {
+                    const targetId = e.target.value;
+                    setActiveLink(targetId);
+                    window.location.hash = targetId;
+                });
+
+                const initialHash = window.location.hash || '#introduction';
+                setActiveLink(initialHash);
+            };
+
+
+            const setupAppellationExplorer = () => {
+                const selector = document.getElementById('appellation-selector');
+                const title = document.getElementById('appellation-title');
+                const description = document.getElementById('appellation-description');
+                const style = document.getElementById('appellation-style');
+                const producers = document.getElementById('appellation-producers');
+                
+                const appellationNames = Object.keys(appellationData);
+                
+                appellationNames.forEach(name => {
+                    const button = document.createElement('button');
+                    button.textContent = name;
+                    button.className = 'appellation-btn px-3 py-2 text-xs md:px-4 md:py-2 md:text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50';
+                    button.dataset.appellation = name;
+                    selector.appendChild(button);
+                });
+
+                selector.addEventListener('click', (e) => {
+                    if (e.target.tagName === 'BUTTON') {
+                        const appellationName = e.target.dataset.appellation;
+                        updateAppellationInfo(appellationName);
+                    }
+                });
+
+                function updateAppellationInfo(name) {
+                    const data = appellationData[name];
+                    title.textContent = name;
+                    description.textContent = data.description;
+                    style.textContent = data.style;
+                    producers.textContent = data.producers;
+
+                    document.querySelectorAll('.appellation-btn').forEach(btn => {
+                        if (btn.dataset.appellation === name) {
+                            btn.classList.add('active');
+                        } else {
+                            btn.classList.remove('active');
+                        }
+                    });
+                    
+                    updateAreaChartHighlight(name);
+                }
+                
+                updateAppellationInfo(appellationNames[1]); 
+            };
+            
+            const createAreaChart = () => {
+                const ctx = document.getElementById('appellationAreaChart').getContext('2d');
+                const labels = Object.keys(appellationData);
+                const data = labels.map(label => appellationData[label].area);
+
+                const backgroundColors = labels.map(() => 'rgba(92, 58, 33, 0.5)');
+                const borderColors = labels.map(() => 'rgba(92, 58, 33, 1)');
+
+                areaChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Planted Area (ha)',
+                            data: data,
+                            backgroundColor: backgroundColors,
+                            borderColor: borderColors,
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'y',
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.dataset.label}: ${context.raw.toLocaleString()} ha`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Hectares'
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+            function updateAreaChartHighlight(name) {
+                const labels = Object.keys(appellationData);
+                const highlightBgColor = 'rgba(162, 77, 77, 0.8)';
+                const defaultBgColor = 'rgba(92, 58, 33, 0.5)';
+                const highlightBorderColor = 'rgba(162, 77, 77, 1)';
+                const defaultBorderColor = 'rgba(92, 58, 33, 1)';
+
+                const backgroundColors = labels.map(label => label === name ? highlightBgColor : defaultBgColor);
+                const borderColors = labels.map(label => label === name ? highlightBorderColor : defaultBorderColor);
+                
+                areaChart.data.datasets[0].backgroundColor = backgroundColors;
+                areaChart.data.datasets[0].borderColor = borderColors;
+                areaChart.update();
+            }
+
+            const createSoilChart = () => {
+                const ctx = document.getElementById('soilChart').getContext('2d');
+                const labels = ['Saint-Estèphe', 'Pauillac', 'Saint-Julien', 'Margaux', 'Listrac-Médoc', 'Moulis-en-Médoc'];
+                const soilData = {
+                    gravel: labels.map(l => appellationData[l].soil.gravel),
+                    clay: labels.map(l => appellationData[l].soil.clay),
+                    sand: labels.map(l => appellationData[l].soil.sand),
+                };
+
+                soilChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Gravel',
+                                data: soilData.gravel,
+                                backgroundColor: 'rgba(184, 131, 75, 0.7)',
+                            },
+                            {
+                                label: 'Clay',
+                                data: soilData.clay,
+                                backgroundColor: 'rgba(92, 58, 33, 0.7)',
+                            },
+                            {
+                                label: 'Sand & Limestone',
+                                data: soilData.sand,
+                                backgroundColor: 'rgba(217, 196, 164, 0.7)',
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.dataset.label}: ${context.raw}%`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                stacked: true,
+                            },
+                            y: {
+                                stacked: true,
+                                title: {
+                                    display: true,
+                                    text: 'Soil Composition (%)'
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+             const createBlendChart = () => {
+                const ctx = document.getElementById('grapeBlendChart').getContext('2d');
+                blendChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Cabernet Sauvignon', 'Merlot', 'Cabernet Franc', 'Petit Verdot'],
+                        datasets: [{
+                            label: 'Typical Blend',
+                            data: [70, 22, 6, 2],
+                            backgroundColor: [
+                                'rgba(140, 29, 64, 0.8)',
+                                'rgba(92, 58, 33, 0.8)',
+                                'rgba(162, 77, 77, 0.8)',
+                                'rgba(61, 53, 42, 0.8)'
+                            ],
+                            borderColor: '#F8F5F2',
+                            borderWidth: 2,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.label}: ${context.raw}%`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            };
+
+            const setupVintageExplorer = () => {
+                const grid = document.getElementById('vintage-grid');
+                const filterButtons = document.querySelectorAll('#vintage-filter button');
+
+                function renderVintages(filter = 'all') {
+                    grid.innerHTML = '';
+                    const filteredVintages = filter === 'all' 
+                        ? vintageData 
+                        : vintageData.filter(v => v.type === filter);
+
+                    filteredVintages.forEach(vintage => {
+                        const card = document.createElement('div');
+                        let ratingColor = 'text-gray-800';
+                        if (vintage.rating === 'Excellent') ratingColor = 'text-green-600';
+                        if (vintage.rating === 'Good') ratingColor = 'text-blue-600';
+                        if (vintage.rating === 'Fair') ratingColor = 'text-yellow-600';
+                        if (vintage.rating === 'Poor') ratingColor = 'text-red-600';
+
+                        card.className = 'vintage-card bg-white p-4 rounded-lg shadow-md border-l-4';
+                        if (vintage.type === 'hot') card.classList.add('border-red-500');
+                        else if (vintage.type === 'classic') card.classList.add('border-blue-500');
+                        else card.classList.add('border-gray-500');
+                        
+                        card.innerHTML = `
+                            <div class="flex justify-between items-baseline">
+                                <h4 class="text-xl font-bold">${vintage.year}</h4>
+                                <span class="font-semibold ${ratingColor}">${vintage.rating}</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mt-2">${vintage.desc}</p>
+                        `;
+                        grid.appendChild(card);
+                    });
+                }
+
+                filterButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        filterButtons.forEach(btn => btn.classList.remove('active'));
+                        button.classList.add('active');
+                        renderVintages(button.dataset.filter);
+                    });
+                });
+
+                renderVintages();
+            };
+
+            setupNavigation();
+            createAreaChart();
+            createSoilChart();
+            createBlendChart();
+            setupAppellationExplorer();
+            setupVintageExplorer();
+        });
+    </script>
+</body>
+</html>
+
